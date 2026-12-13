@@ -20,7 +20,9 @@
 </header>
 <section class="page"><div class="list" id="isi"></div><p class="muted small" id="info">Biarkan halaman ini terbuka supaya lokasi ikut diperbarui.</p></section></main>
 <button class="fab" onclick="kirimLokasi(true)">Perbarui lokasi</button></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
@@ -50,7 +52,7 @@ async function muat() {
     <div class="acts"><a class="btn btn-small btn-secondary" target="_blank" href="${peta(p.tempat.lat, p.tempat.lng)}">Rute beli</a>
     <a class="btn btn-small btn-secondary" target="_blank" href="${peta(p.lat, p.lng)}">Rute antar</a>
     <a class="btn btn-small btn-secondary" target="_blank" href="${waLink(p.nomor_wa)}">WA</a></div>
-    <button class="btn btn-primary btn-block" onclick="maju(${p.id},'${LANJUT[p.status][0]}')">${LANJUT[p.status][1]}</button></div>`).join('') || '<div class="empty-state"><h4>Belum ada order</h4></div>';
+    <button class="btn btn-primary btn-block" onclick="maju('${p.id}','${LANJUT[p.status][0]}')">${LANJUT[p.status][1]}</button></div>`).join('') || '<div class="empty-state"><h4>Belum ada order</h4></div>';
 }
 async function maju(id, s) { await q(db.rpc('ubah_status', { p_id: id, p_status: s })); muat(); }
 (async () => {

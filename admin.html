@@ -25,7 +25,9 @@
 <button class="fab" id="tambah" onclick="bukaForm()" hidden>+ Tambah</button>
 <a class="fab" id="order" href="index.html" target="_blank" style="text-decoration:none">+ Order Baru</a>
 <nav class="bottom-nav" id="nav"></nav></div><div id="lembar"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
@@ -71,12 +73,12 @@ const HAL = {
           <div class="detail-grid"><div><span>Total</span><strong>${rp(p.total)}</strong></div><div><span>Ongkir (${p.jarak_km} km)</span><strong>${rp(p.ongkir)}</strong></div></div>
           <div>${p.pesanan_item.map(i => `${i.jumlah}x ${esc(i.nama)}`).join(', ')}</div>
           <div class="list-desc wrap">${esc(p.alamat)}${p.catatan ? ' · ' + esc(p.catatan) : ''}</div>
-          ${buka && p.status !== 'menunggu_konfirmasi' ? `<select class="form-input" onchange="tugaskan(${p.id},this.value)"><option value="">Pilih driver (terdekat di atas)</option>
+          ${buka && p.status !== 'menunggu_konfirmasi' ? `<select class="form-input" onchange="tugaskan('${p.id}',this.value)"><option value="">Pilih driver (terdekat di atas)</option>
             ${urut.map(d => `<option value="${d.id}" ${d.id === p.driver_id ? 'selected' : ''}>${esc(d.nama)} (${info(d)})</option>`).join('')}</select>` : ''}
-          ${p.status === 'menunggu_konfirmasi' ? `<button class="btn btn-primary btn-block" onclick="status(${p.id},'dikonfirmasi')">Konfirmasi order</button>` : ''}
+          ${p.status === 'menunggu_konfirmasi' ? `<button class="btn btn-primary btn-block" onclick="status('${p.id}','dikonfirmasi')">Konfirmasi order</button>` : ''}
           <div class="acts"><a class="btn btn-small btn-secondary" target="_blank" href="${waLink(p.nomor_wa, `Halo ${p.nama}, pesanan #${p.id} total ${rp(p.total)}.`)}">Chat WA</a>
           <a class="btn btn-small btn-secondary" target="_blank" href="${peta(p.lat, p.lng)}">Peta</a>
-          ${buka ? `<button class="btn btn-small btn-secondary text-danger" onclick="confirm('Batalkan pesanan?')&&status(${p.id},'batal')">Batal</button>` : ''}</div></div>`;
+          ${buka ? `<button class="btn btn-small btn-secondary text-danger" onclick="confirm('Batalkan pesanan?')&&status('${p.id}','batal')">Batal</button>` : ''}</div></div>`;
       }).join('') || '<div class="empty-state"><h4>Belum ada order</h4></div>');
   },
   async produk() {
@@ -84,17 +86,17 @@ const HAL = {
     FORM = `<form onsubmit="tambah(event,'produk')"><div class="form-group"><label class="form-label">Beli di</label><select class="form-input" name="tempat_id" required><option value="">Pilih tempat</option>
       ${tempat.map(t => `<option value="${t.id}">${esc(t.nama)}</option>`).join('')}</select></div>
       <div class="form-group"><label class="form-label">Nama produk</label><input class="form-input" name="nama" required></div><div class="form-group"><label class="form-label">Harga</label><input class="form-input" name="harga" type="number" min="0" required></div><button class="btn btn-primary btn-block">Simpan</button></form>`;
-    isi.innerHTML = '<div class="list">' + list.map(p => `<div class="list-item"><span class="list-icon">${ic('package')}</span><div class="list-body"><div class="list-title">${esc(p.nama)}</div><div class="list-desc">${rp(p.harga)} · ${esc(tempat.find(t => t.id === p.tempat_id)?.nama)}</div></div><div class="list-actions"><button class="btn btn-small btn-secondary" onclick="harga(${p.id},${p.harga})">Harga</button><button class="btn btn-small ${p.aktif ? 'btn-indigo' : 'btn-secondary'}" onclick="aktif('produk',${p.id},${!p.aktif})">${p.aktif ? 'Aktif' : 'Mati'}</button></div></div>`).join('') + '</div>';
+    isi.innerHTML = '<div class="list">' + list.map(p => `<div class="list-item"><span class="list-icon">${ic('package')}</span><div class="list-body"><div class="list-title">${esc(p.nama)}</div><div class="list-desc">${rp(p.harga)} · ${esc(tempat.find(t => t.id === p.tempat_id)?.nama)}</div></div><div class="list-actions"><button class="btn btn-small btn-secondary" onclick="harga('${p.id}',${p.harga})">Harga</button><button class="btn btn-small ${p.aktif ? 'btn-indigo' : 'btn-secondary'}" onclick="aktif('produk','${p.id}',${!p.aktif})">${p.aktif ? 'Aktif' : 'Mati'}</button></div></div>`).join('') + '</div>';
   },
   async tempat() {
     const list = await q(db.from('tempat').select('*').order('nama'));
     FORM = `<form onsubmit="tambah(event,'tempat')"><div class="form-group"><label class="form-label">Nama tempat beli</label><input class="form-input" name="nama" required></div><div class="form-group"><label class="form-label">Alamat</label><input class="form-input" name="alamat" ></div><div class="form-group"><label class="form-label">Titik dari Google Maps</label><input class="form-input" name="titik" placeholder="-6.2001, 106.8166" required></div><button class="btn btn-primary btn-block">Simpan</button></form>`;
-    isi.innerHTML = '<div class="list">' + list.map(t => `<div class="list-item"><span class="list-icon">${ic('map-pin')}</span><div class="list-body"><div class="list-title">${esc(t.nama)}</div><div class="list-desc">${esc(t.alamat)}</div></div><div class="list-actions"><button class="btn btn-small ${t.aktif ? 'btn-indigo' : 'btn-secondary'}" onclick="aktif('tempat',${t.id},${!t.aktif})">${t.aktif ? 'Aktif' : 'Mati'}</button></div></div>`).join('') + '</div>';
+    isi.innerHTML = '<div class="list">' + list.map(t => `<div class="list-item"><span class="list-icon">${ic('map-pin')}</span><div class="list-body"><div class="list-title">${esc(t.nama)}</div><div class="list-desc">${esc(t.alamat)}</div></div><div class="list-actions"><button class="btn btn-small ${t.aktif ? 'btn-indigo' : 'btn-secondary'}" onclick="aktif('tempat','${t.id}',${!t.aktif})">${t.aktif ? 'Aktif' : 'Mati'}</button></div></div>`).join('') + '</div>';
   },
   async driver() {
     const list = await q(db.from('profil').select('*').eq('peran', 'driver').order('nama'));
-    FORM = `<form onsubmit="driverBaru(event)"><div class="field-hint block">Buat dulu akunnya di Supabase &gt; Authentication &gt; Add user.</div>
-      <div class="form-group"><label class="form-label">Email akun driver</label><input class="form-input" name="email" type="email" required></div><div class="form-group"><label class="form-label">Nama</label><input class="form-input" name="nama" required></div><div class="form-group"><label class="form-label">Nomor WA</label><input class="form-input" name="wa" required></div><button class="btn btn-primary btn-block">Simpan</button></form>`;
+    FORM = `<form onsubmit="driverBaru(event)"><div class="field-hint block">Akun login driver dibuat otomatis dari sini.</div>
+      <div class="form-group"><label class="form-label">Email akun driver</label><input class="form-input" name="email" type="email" required></div><div class="form-group"><label class="form-label">Password driver (minimal 6 huruf)</label><input class="form-input" name="password" type="password" minlength="6" required></div><div class="form-group"><label class="form-label">Nama</label><input class="form-input" name="nama" required></div><div class="form-group"><label class="form-label">Nomor WA</label><input class="form-input" name="wa" required></div><button class="btn btn-primary btn-block">Simpan</button></form>`;
     isi.innerHTML = '<div class="list">' + list.map(d => `<div class="list-item"><span class="list-icon">${ic('bike')}</span><div class="list-body"><div class="list-title">${esc(d.nama)}</div><div class="list-desc">${esc(d.nomor_wa)}</div></div><div class="list-actions"><button class="btn btn-small ${d.aktif ? 'btn-indigo' : 'btn-secondary'}" onclick="aktif('profil','${d.id}',${!d.aktif})">${d.aktif ? 'Aktif' : 'Mati'}</button></div></div>`).join('') + '</div>';
   },
   async setelan() {
@@ -130,7 +132,7 @@ async function tambah(e, tabel) {
 async function driverBaru(e) {
   e.preventDefault();
   const d = data(e.target);
-  await q(db.rpc('tambah_driver', { p_email: d.email, p_nama: d.nama, p_wa: d.wa })); tampil();
+  await q(db.rpc('tambah_driver', { p_email: d.email, p_password: d.password, p_nama: d.nama, p_wa: d.wa })); tampil();
 }
 async function simpan(e) {
   e.preventDefault();

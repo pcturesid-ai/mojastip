@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function saya() { return get(/databases/$(database)/documents/profil/$(request.auth.uid)).data; }
+    function admin() { return request.auth != null && saya().peran == 'admin' && saya().aktif == true; }
+    function driver() { return request.auth != null && saya().peran == 'driver' && saya().aktif == true; }
+    function ubahHanya(k) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(k); }
+
+    match /pengaturan/{id} { allow read: if true; allow write: if admin(); }
+    match /tempat/{id}     { allow read: if true; allow write: if admin(); }
+    match /produk/{id}     { allow read: if true; allow write: if admin(); }
+
+    match /profil/{id} {
+      allow read: if request.auth != null && (request.auth.uid == id || admin());
+      allow write: if admin();
+      allow update: if request.auth != null && request.auth.uid == id && driver()
+        && ubahHanya(['lat', 'lng', 'lokasi_waktu']);
+    }
+
+    match /pesanan/{id} {
+      allow read: if admin() || (driver() && resource.data.driver_id == request.auth.uid);
+      allow write: if admin();
+      // Driver hanya boleh memajukan status pesanannya sendiri
+      allow update: if driver() && resource.data.driver_id == request.auth.uid && ubahHanya(['status']) && (
+        (resource.data.status == 'ditugaskan' && request.resource.data.status == 'diambil') ||
+        (resource.data.status == 'diambil' && request.resource.data.status == 'diantar') ||
+        (resource.data.status == 'diantar' && request.resource.data.status == 'selesai'));
+    }
+  }
+}

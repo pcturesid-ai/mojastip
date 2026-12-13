@@ -29,7 +29,9 @@
   <div class="card" id="sukses" hidden></div>
 </section></main></div>
 <button class="fab" form="form" id="pesan">Pesan via WA</button>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
@@ -47,8 +49,8 @@ function gambar() {
     return list.length ? `<h4 class="section-title">${esc(t.nama)}</h4><div class="list">` + list.map(p => `
       <div class="list-item"><span class="list-icon">${ic('utensils')}</span>
       <div class="list-body"><div class="list-title">${esc(p.nama)}</div><div class="list-desc">${rp(p.harga)}</div></div>
-      <div class="qty">${keranjang[p.id] ? `<button type="button" class="btn-icon" onclick="ubah(${p.id},-1)">−</button><b>${keranjang[p.id]}</b>` : ''}
-      <button type="button" class="btn-icon add" onclick="ubah(${p.id},1)">+</button></div></div>`).join('') + '</div>' : '';
+      <div class="qty">${keranjang[p.id] ? `<button type="button" class="btn-icon" onclick="ubah('${p.id}',-1)">−</button><b>${keranjang[p.id]}</b>` : ''}
+      <button type="button" class="btn-icon add" onclick="ubah('${p.id}',1)">+</button></div></div>`).join('') + '</div>' : '';
   }).join('') || '<div class="empty-state"><h4>Belum ada produk</h4></div>';
 
   const items = isi(), sub = items.reduce((a, p) => a + p.harga * keranjang[p.id], 0);

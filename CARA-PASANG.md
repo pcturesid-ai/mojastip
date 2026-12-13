@@ -1,11 +1,14 @@
-# Pasang Mojastip (bisa dari HP)
+# Pasang Mojastip (Firebase + Vercel)
 
-1. supabase.com > New project.
-2. SQL Editor > tempel isi `supabase.sql` > Run (sekali saja).
-3. Authentication > Users > Add user (email + password, centang Auto Confirm) untuk admin.
-4. SQL Editor, jalankan (ganti emailnya):
-   insert into profil (id, nama, peran) select id, 'Admin', 'admin' from auth.users where email = 'email-admin@contoh.com';
-5. Project Settings > API: salin Project URL dan publishable key ke `config.js`.
-6. Upload semua file ke repo GitHub baru, lalu Import di Vercel (Framework: Other) > Deploy.
-7. Buka /admin.html > Setelan (nomor WA), lalu isi Tempat dan Produk.
-8. Driver: buat akunnya di Authentication, daftarkan di tab Driver, login di /driver.html.
+1. Firebase: buat Firestore (Jakarta, production) dan aktifkan Authentication > Email/Password.
+2. Firestore > Rules: ganti semua isinya dengan isi `firestore.rules` > Publish.
+3. Authentication > Users > Add user (email + password) untuk admin. Salin User UID-nya.
+4. Firestore > Data > Start collection `profil`, Document ID = User UID, field:
+   - `nama` (string) Admin
+   - `peran` (string) admin
+   - `aktif` (boolean) true
+5. Firebase > Project settings > Service accounts > Generate new private key (file JSON, RAHASIA).
+6. Vercel > project mojastip > Settings > Environment Variables:
+   `FIREBASE_SERVICE_ACCOUNT` = seluruh isi file JSON. Lalu Redeploy.
+   Jangan pernah upload file JSON itu ke GitHub atau chat.
+7. Buka /admin.html: isi Setelan (nomor WA), Tempat, Produk, lalu Driver.
