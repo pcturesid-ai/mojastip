@@ -1,22 +1,34 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mojastip</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1 id="nama">Mojastip</h1><span class="sub" id="kontak" style="color:#d5e8df"></span></header>
-<main>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#249a95"><title>Mojastip</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="app-shell no-nav"><main class="app-main">
+<header class="home-hero">
+  <div class="home-greeting"><span class="avatar">M</span><div class="home-greeting-text"><span>Jastip &amp; antar</span><strong id="nama">Mojastip</strong></div></div>
+  <div class="net-worth"><strong class="net-worth-value">Mau titip apa?</strong><span class="net-worth-label" id="kontak"></span></div>
+  <div class="glass-grid">
+    <div class="glass-card"><span class="glass-icon" id="i-tarif"></span><span class="glass-text"><small>Ongkir mulai</small><strong id="tarif">-</strong></span></div>
+    <div class="glass-card"><span class="glass-icon" id="i-jauh"></span><span class="glass-text"><small>Jangkauan</small><strong id="jauh">-</strong></span></div>
+  </div>
+</header>
+<section class="page">
   <div id="toko"></div>
   <form id="form">
-    <h2>Data pengantaran</h2>
-    <input name="nama" placeholder="Nama" required maxlength="80">
-    <input name="wa" type="tel" placeholder="Nomor WhatsApp" required maxlength="20">
-    <textarea name="alamat" placeholder="Alamat lengkap dan patokan" required maxlength="300"></textarea>
-    <textarea name="catatan" placeholder="Catatan (opsional)" maxlength="300"></textarea>
-    <button type="button" class="alt full" id="lokasi">📍 Gunakan lokasi saya</button>
-    <input name="titik" placeholder="atau tempel titik: -6.2001, 106.8166" style="margin-top:8px">
-    <div class="card" id="ringkas"></div>
+    <h4 class="section-title">Data pengantaran</h4>
+    <div class="card">
+      <div class="form-group"><label class="form-label">Nama</label><input class="form-input" name="nama" required maxlength="80"></div>
+      <div class="form-group"><label class="form-label">Nomor WhatsApp</label><input class="form-input" name="wa" type="tel" required maxlength="20"></div>
+      <div class="form-group"><label class="form-label">Alamat dan patokan</label><textarea class="form-input" name="alamat" required maxlength="300"></textarea></div>
+      <div class="form-group"><label class="form-label">Catatan (opsional)</label><input class="form-input" name="catatan" maxlength="300"></div>
+      <button type="button" class="btn btn-indigo btn-block" id="lokasi">Gunakan lokasi saya</button>
+      <div class="form-group"><label class="form-label">atau tempel titik lokasi</label><input class="form-input" name="titik" placeholder="-6.2001, 106.8166"></div>
+    </div>
+    <div class="card" id="ringkas" style="margin-top:14px"></div>
   </form>
   <div class="card" id="sukses" hidden></div>
-</main>
-<div class="bar" id="bar"><button form="form" id="pesan">Pesan via WA</button></div>
+</section></main></div>
+<button class="fab" form="form" id="pesan">Pesan via WA</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
@@ -32,11 +44,12 @@ const isi = () => produk.filter(p => keranjang[p.id]);
 function gambar() {
   $('#toko').innerHTML = tempat.map(t => {
     const list = produk.filter(p => p.tempat_id === t.id);
-    return list.length ? `<h2>${esc(t.nama)}</h2><div class="sub">${esc(t.alamat)}</div>` + list.map(p => `
-      <div class="card row"><div>${esc(p.nama)}<div class="sub">${rp(p.harga)}</div></div>
-      <div class="qty">${keranjang[p.id] ? `<button type="button" class="alt" onclick="ubah(${p.id},-1)">−</button><b>${keranjang[p.id]}</b>` : ''}
-      <button type="button" onclick="ubah(${p.id},1)">+</button></div></div>`).join('') : '';
-  }).join('') || '<div class="card">Belum ada produk.</div>';
+    return list.length ? `<h4 class="section-title">${esc(t.nama)}</h4><div class="list">` + list.map(p => `
+      <div class="list-item"><span class="list-icon">${ic('utensils')}</span>
+      <div class="list-body"><div class="list-title">${esc(p.nama)}</div><div class="list-desc">${rp(p.harga)}</div></div>
+      <div class="qty">${keranjang[p.id] ? `<button type="button" class="btn-icon" onclick="ubah(${p.id},-1)">−</button><b>${keranjang[p.id]}</b>` : ''}
+      <button type="button" class="btn-icon add" onclick="ubah(${p.id},1)">+</button></div></div>`).join('') + '</div>' : '';
+  }).join('') || '<div class="empty-state"><h4>Belum ada produk</h4></div>';
 
   const items = isi(), sub = items.reduce((a, p) => a + p.harga * keranjang[p.id], 0);
   const t = items[0] && tempat.find(x => x.id === items[0].tempat_id), pos = titik();
@@ -46,10 +59,11 @@ function gambar() {
     if (jarak > set.km_maks) pesanOngkir = `di luar jangkauan (${jarak} km)`;
     else ongkir = set.tarif_dasar + Math.ceil(Math.max(jarak - set.km_dasar, 0)) * set.tarif_per_km + (set.tambahan_aktif ? set.biaya_tambahan : 0);
   }
-  $('#ringkas').innerHTML = `<div class="row"><span>Belanja</span><b>${rp(sub)}</b></div>
-    <div class="row"><span>Ongkir</span><b>${ongkir === null ? pesanOngkir : rp(ongkir)}</b></div>
-    <div class="row"><span>Total (bayar di tempat)</span><b>${ongkir === null ? '-' : rp(sub + ongkir)}</b></div>`;
+  $('#ringkas').innerHTML = `<div class="line"><span>Belanja</span><strong>${rp(sub)}</strong></div>
+    <div class="line"><span>Ongkir</span><strong>${ongkir === null ? pesanOngkir : rp(ongkir)}</strong></div>
+    <div class="line"><span>Total (bayar di tempat)</span><strong class="big">${ongkir === null ? '-' : rp(sub + ongkir)}</strong></div>`;
   $('#pesan').disabled = ongkir === null;
+  $('#pesan').innerHTML = ic('send', 18) + (ongkir === null ? 'Pesan via WA' : `Pesan via WA · ${rp(sub + ongkir)}`);
 }
 
 function ubah(id, n) {
@@ -84,11 +98,11 @@ f.onsubmit = async e => {
     `Belanja: ${rp(data.subtotal)}`, `Ongkir: ${rp(data.ongkir)} (${data.jarak_km} km)`, `Total: ${rp(data.total)}`, '',
     `Nama: ${f.nama.value}`, `Alamat: ${f.alamat.value}`, `Titik: https://maps.google.com/?q=${pos.lat},${pos.lng}`,
     f.catatan.value ? `Catatan: ${f.catatan.value}` : ''].join('\n').trim();
-  f.hidden = $('#toko').hidden = $('#bar').hidden = true;
+  f.hidden = $('#toko').hidden = $('#pesan').hidden = true;
   $('#sukses').hidden = false;
-  $('#sukses').innerHTML = `<h2>Pesanan #${data.id} tersimpan</h2><p>Kirim ke WhatsApp admin supaya segera dikonfirmasi.</p>
-    ${set.nomor_wa ? `<a class="btn full" href="${waLink(set.nomor_wa, teks)}">Kirim lewat WhatsApp</a>` : '<p class="sub">Nomor WA admin belum diisi.</p>'}
-    <p><a href="index.html">Pesan lagi</a></p>`;
+  $('#sukses').innerHTML = `<h3>Pesanan #${data.id} tersimpan</h3><p>Kirim ke WhatsApp admin supaya segera dikonfirmasi.</p>
+    ${set.nomor_wa ? `<a class="btn btn-primary btn-block" href="${waLink(set.nomor_wa, teks)}">Kirim lewat WhatsApp</a>` : '<p class="muted">Nomor WA admin belum diisi.</p>'}
+    <p><a class="link-inline" href="index.html">Pesan lagi</a></p>`;
   scrollTo(0, 0);
 };
 
@@ -97,7 +111,8 @@ f.onsubmit = async e => {
     q(db.from('pengaturan').select('*').single()),
     q(db.from('tempat').select('*').eq('aktif', true).order('nama')),
     q(db.from('produk').select('*').eq('aktif', true).order('nama'))]);
-  $('#nama').textContent = set.nama_app; $('#kontak').textContent = set.kontak;
+  $('#nama').textContent = set.nama_app; $('#tarif').textContent = rp(set.tarif_dasar); $('#jauh').textContent = set.km_maks + ' km'; $('#kontak').textContent = set.kontak;
   gambar();
 })();
+$('#i-tarif').innerHTML = ic('bike', 18); $('#i-jauh').innerHTML = ic('map-pin', 18);
 </script></body></html>

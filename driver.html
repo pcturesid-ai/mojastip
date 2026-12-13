@@ -1,9 +1,25 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mojastip Driver</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>Driver</h1><a href="#" onclick="keluar()">Keluar</a></header>
-<main><form id="login" class="card" hidden onsubmit="masuk(event)"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button class="full">Masuk</button></form>
-<div id="app" hidden><button class="full" onclick="kirimLokasi(true)">📍 Perbarui lokasi saya</button><p class="sub" id="info">Biarkan halaman ini terbuka supaya lokasi ikut diperbarui.</p><div id="isi"></div></div></main>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#249a95"><title>Mojastip Driver</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main class="login-page" id="login" hidden><form class="login-card" onsubmit="masuk(event)">
+<div class="login-brand"><span class="login-brand-mark">M</span><span>Mojastip</span></div>
+<p class="eyebrow">RUANG DRIVER</p><h1>Selamat datang</h1>
+<label class="form-label">Email</label><input class="form-input" name="email" type="email" placeholder="nama@email.com" required>
+<label class="form-label">Password</label><input class="form-input" name="password" type="password" placeholder="Masukkan password" required>
+<button class="btn btn-primary btn-block">Masuk</button></form></main>
+<div class="app-shell no-nav" id="app" hidden><main class="app-main">
+<header class="home-hero">
+  <div class="home-greeting"><span class="avatar">D</span><div class="home-greeting-text"><span>Mojastip</span><strong>Driver</strong></div><button class="hero-action" id="keluar" onclick="keluar()" aria-label="Keluar"></button></div>
+  <div class="net-worth"><span class="net-worth-label">PENDAPATAN HARI INI</span><strong class="net-worth-value" id="hasil">Rp0</strong></div>
+  <div class="glass-grid">
+    <div class="glass-card"><span class="glass-icon" id="g1"></span><span class="glass-text"><small>Aktif</small><strong id="g-aktif">0 order</strong></span></div>
+    <div class="glass-card"><span class="glass-icon" id="g2"></span><span class="glass-text"><small>Selesai</small><strong id="g-selesai">0 order</strong></span></div>
+  </div>
+</header>
+<section class="page"><div class="list" id="isi"></div><p class="muted small" id="info">Biarkan halaman ini terbuka supaya lokasi ikut diperbarui.</p></section></main>
+<button class="fab" onclick="kirimLokasi(true)">Perbarui lokasi</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
@@ -20,21 +36,27 @@ async function kirimLokasi(manual) {
 async function muat() {
   const list = await q(db.from('pesanan').select('*, pesanan_item(*), tempat(*)').eq('driver_id', saya.id)
     .in('status', Object.keys(LANJUT)).order('id'));
-  $('#isi').innerHTML = list.map(p => `<div class="card"><div class="row"><b>#${p.id} ${esc(p.nama)}</b><span class="tag">${p.status}</span></div>
-    <div class="sub">Beli di ${esc(p.tempat.nama)}, ${esc(p.tempat.alamat)}</div>
+  const lewat = await q(db.from('pesanan').select('bagian_driver,dibuat').eq('driver_id', saya.id).eq('status', 'selesai').order('id', { ascending: false }).limit(100));
+  const hari = new Date().toDateString(), beres = lewat.filter(p => new Date(p.dibuat).toDateString() === hari);
+  $('#hasil').textContent = rp(beres.reduce((a, p) => a + p.bagian_driver, 0));
+  $('#g-aktif').textContent = list.length + ' order';
+  $('#g-selesai').textContent = beres.length + ' order';
+  $('#isi').innerHTML = list.map(p => `<div class="card"><div class="card-row"><div class="card-title-wrap"><span class="list-icon">${ic('package')}</span>
+    <div class="list-body"><div class="list-title">#${p.id} ${esc(p.nama)}</div><div class="list-desc">${esc(p.tempat.nama)}</div></div></div>
+    <span class="pill pill-teal">${p.status}</span></div>
     <div>${p.pesanan_item.map(i => `${i.jumlah}x ${esc(i.nama)}`).join('<br>')}</div>
-    <div class="sub">Antar ke ${esc(p.alamat)} ${p.catatan ? '· ' + esc(p.catatan) : ''}</div>
-    <div>Tagih <b>${rp(p.total)}</b> <span class="sub">(bagian kamu ${rp(p.bagian_driver)})</span></div>
-    <div class="acts"><a class="btn alt" target="_blank" href="${peta(p.tempat.lat, p.tempat.lng)}">Rute beli</a>
-    <a class="btn alt" target="_blank" href="${peta(p.lat, p.lng)}">Rute antar</a>
-    <a class="btn alt" target="_blank" href="${waLink(p.nomor_wa)}">WA</a>
-    <button onclick="maju(${p.id},'${LANJUT[p.status][0]}')">${LANJUT[p.status][1]}</button></div></div>`).join('') || '<div class="card">Belum ada order.</div>';
+    <div class="list-desc wrap">Antar ke ${esc(p.alamat)}${p.catatan ? ' · ' + esc(p.catatan) : ''}</div>
+    <div class="detail-grid"><div><span>Tagih</span><strong>${rp(p.total)}</strong></div><div><span>Bagian kamu</span><strong>${rp(p.bagian_driver)}</strong></div></div>
+    <div class="acts"><a class="btn btn-small btn-secondary" target="_blank" href="${peta(p.tempat.lat, p.tempat.lng)}">Rute beli</a>
+    <a class="btn btn-small btn-secondary" target="_blank" href="${peta(p.lat, p.lng)}">Rute antar</a>
+    <a class="btn btn-small btn-secondary" target="_blank" href="${waLink(p.nomor_wa)}">WA</a></div>
+    <button class="btn btn-primary btn-block" onclick="maju(${p.id},'${LANJUT[p.status][0]}')">${LANJUT[p.status][1]}</button></div>`).join('') || '<div class="empty-state"><h4>Belum ada order</h4></div>';
 }
 async function maju(id, s) { await q(db.rpc('ubah_status', { p_id: id, p_status: s })); muat(); }
 (async () => {
   saya = await profilSaya('driver');
   if (!saya) return $('#login').hidden = false;
-  $('#app').hidden = false;
+  $('#app').hidden = false; $('#keluar').innerHTML = ic('log-out'); $('#g1').innerHTML = ic('package', 18); $('#g2').innerHTML = ic('shield-check', 18);
   muat(); kirimLokasi();
   setInterval(muat, 20000); setInterval(kirimLokasi, 60000);
 })();
